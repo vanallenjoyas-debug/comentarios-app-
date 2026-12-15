@@ -268,6 +268,7 @@
     <div class="filter-chip" data-filter="fb-old" onclick="setFilter('fb-old',this)">🗂 Viejos FB</div>
     <div class="filter-chip" data-filter="agent" onclick="setFilter('agent',this)">🤖 Agente</div>
     <div class="filter-chip" data-filter="agent-history" onclick="setFilter('agent-history',this)">📋 Historial IA</div>
+    <div class="filter-chip" data-filter="agent-recover" onclick="setFilter('agent-recover',this)">♻️ Recuperar</div>
     <div class="filter-chip" data-filter="agent-faq" onclick="setFilter('agent-faq',this)">💬 FAQ</div>
     <div class="filter-chip" data-filter="agent-cats" onclick="setFilter('agent-cats',this)">⚙️ Categorías</div>
   </div>
@@ -435,7 +436,7 @@ async function refreshFB(){
   fbNextCursor=null;
   await loadFBComments();
   comments.sort((a,b)=>new Date(b.publishedAt)-new Date(a.publishedAt));
-  if(currentFilter!=='agent'&&currentFilter!=='agent-history'&&currentFilter!=='agent-faq') renderFeed();
+  if(currentFilter!=='agent'&&currentFilter!=='agent-history'&&currentFilter!=='agent-recover'&&currentFilter!=='agent-faq') renderFeed();
   updateStats();
 }
 
@@ -540,7 +541,7 @@ async function loadVideoTitles(cs){
       videoTitles[id]=d.title;
     }catch(e){}
   }
-  if(currentFilter!=='videos'&&currentFilter!=='agent'&&currentFilter!=='agent-history'&&currentFilter!=='agent-faq')renderFeed();
+  if(currentFilter!=='videos'&&currentFilter!=='agent'&&currentFilter!=='agent-history'&&currentFilter!=='agent-recover'&&currentFilter!=='agent-faq')renderFeed();
 }
 
 let igLoaded=false;
@@ -566,20 +567,21 @@ function setFilter(net,el){
     igLoaded=true;
     loadIGComments().then(()=>{
       comments.sort((a,b)=>new Date(b.publishedAt)-new Date(a.publishedAt));
-      if(currentFilter!=='agent'&&currentFilter!=='agent-history'&&currentFilter!=='agent-faq'){renderFeed();updateStats();}
+      if(currentFilter!=='agent'&&currentFilter!=='agent-history'&&currentFilter!=='agent-recover'&&currentFilter!=='agent-faq'){renderFeed();updateStats();}
     });
   }
   else if(net==='agent'){loadAgentView();}
   else if(net==='agent-history'){loadAgentHistory();}
+  else if(net==='agent-recover'){loadRecover();}
   else if(net==='agent-faq'){loadFAQView();}
   else if(net==='agent-cats'){loadCategoriesView();}
   else if(net==='fb-old'&&!fbOldLoaded){
     fbOldLoaded=true;
     const feed=document.getElementById('feed');
     feed.innerHTML=`<div class="loading"><div class="spinner"></div><br>Cargando viejos...</div>`;
-    loadOldFBComments().then(()=>{if(currentFilter!=='agent'&&currentFilter!=='agent-history'&&currentFilter!=='agent-faq'&&currentFilter!=='agent-cats')renderFeed();});
+    loadOldFBComments().then(()=>{if(currentFilter!=='agent'&&currentFilter!=='agent-history'&&currentFilter!=='agent-recover'&&currentFilter!=='agent-faq'&&currentFilter!=='agent-cats')renderFeed();});
   }
-  else if(currentFilter!=='agent'&&currentFilter!=='agent-history'&&currentFilter!=='agent-faq'&&currentFilter!=='agent-cats'){renderFeed();}
+  else if(currentFilter!=='agent'&&currentFilter!=='agent-history'&&currentFilter!=='agent-recover'&&currentFilter!=='agent-faq'&&currentFilter!=='agent-cats'){renderFeed();}
 }
 
 async function fetchSuggestion(id,text){
@@ -950,6 +952,67 @@ function showToast(msg){const t=document.getElementById('toast');t.textContent=m
   if(params.get("auth")==="success"){ytConnected=true;updateYTStatus();showToast("✓ YouTube conectado!");}
   localStorage.removeItem("loggedIn");if(localStorage.getItem("panelKey")){document.getElementById("login-screen").style.display="none";document.getElementById("app").style.display="flex";loadAll();}
 })();
+
+
+// ═══ RECUPERAR — revisar respuestas viejas de la IA ═══
+let recoverItems = [], recoverTotal = 0;
+const RB = 'border:none;border-radius:var(--radius-sm);padding:8px 14px;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:600;cursor:pointer;';
+async function loadRecover() {
+  const feed = document.getElementById('feed');
+  feed.innerHTML = '<div class="loading"><div class="spinner"></div><br>Cargando...</div>';
+  document.getElementById('load-more-container').innerHTML = '';
+  try {
+    const r = await fetch(BACKEND + '/agent/recover');
+    const d = await r.json();
+    recoverItems = d.items || []; recoverTotal = d.total || 0;
+    renderRecover();
+  } catch (e) { feed.innerHTML = '<div class="empty-state"><span class="emoji">⚠️</span>Error cargando</div>'; }
+}
+function renderRecover() {
+  const feed = document.getElementById('feed');
+  if (!recoverItems.length) { feed.innerHTML = '<div class="empty-state"><span class="emoji">✅</span>Listo, no queda nada para recuperar</div>'; return; }
+  let h = '<div style="padding:8px 16px;font-size:13px;color:var(--text3)">Quedan <b style="color:var(--text)">' + recoverTotal + '</b> por revisar. Tocá solo las malas; al final apretá el botón verde.</div>';
+  recoverItems.forEach(it => {
+    h += '<div class="history-card" id="rcard-' + it.id + '">' +
+      '<div class="history-card-top"><span style="font-size:11px;color:var(--text3)">' + esc(it.video_title || '') + '</span><span class="history-time">' + formatTime(it.created_at) + '</span></div>' +
+      '<div class="history-comment">' + esc(it.comment_text || '') + '</div>' +
+      '<div class="history-reply">' + esc(it.reply_text || '') + '</div>' +
+      '<div id="redit-' + it.id + '" style="display:none;padding:0 16px 8px"><textarea id="rtext-' + it.id + '" style="width:100%;min-height:60px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px;font-family:inherit;font-size:14px">' + esc(it.reply_text || '') + '</textarea>' +
+        '<button style="' + RB + 'background:var(--accent);color:#111;margin-top:6px" onclick="recoverAct(\'' + it.id + '\',\'edit\')">Guardar y cambiar en Facebook</button></div>' +
+      '<div class="history-rating">' +
+        '<button style="' + RB + 'background:var(--green);color:#111" onclick="recoverAct(\'' + it.id + '\',\'ok\')">✅ Buena</button>' +
+        '<button style="' + RB + 'background:var(--surface2);color:var(--text);border:1px solid var(--border)" onclick="recoverEdit(\'' + it.id + '\')">✏️ Editar</button>' +
+        '<button style="' + RB + 'background:var(--red);color:#fff" onclick="recoverAct(\'' + it.id + '\',\'bad\')">❌ Mala</button>' +
+        '<button style="' + RB + 'background:transparent;color:var(--text3);border:1px solid var(--border);font-weight:400" onclick="recoverAct(\'' + it.id + '\',\'ignore\')">⏭ Ignorar</button>' +
+      '</div></div>';
+  });
+  h += '<div style="padding:16px;text-align:center"><button style="' + RB + 'background:var(--green);color:#111;padding:12px 20px;font-size:14px" onclick="recoverAllOk(this)">✅ Las ' + recoverItems.length + ' que quedan en esta página están buenas → siguiente</button></div>';
+  feed.innerHTML = h;
+}
+function recoverEdit(id) { const d = document.getElementById('redit-' + id); d.style.display = d.style.display === 'none' ? 'block' : 'none'; }
+async function recoverAct(id, action, silent) {
+  if (action === 'bad' && !confirm('Borra SOLO tu respuesta en Facebook (el comentario de la persona queda). ¿Seguro?')) return false;
+  const text = action === 'edit' ? document.getElementById('rtext-' + id).value.trim() : '';
+  if (action === 'edit' && !text) { showToast('Escribí la respuesta'); return false; }
+  try {
+    const r = await fetch(BACKEND + '/agent/recover/' + id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, text }) });
+    const d = await r.json();
+    if (!r.ok) { showToast('Error: ' + (d.error || r.status)); return false; }
+    const c = document.getElementById('rcard-' + id); c && c.remove();
+    recoverItems = recoverItems.filter(x => x.id !== id); recoverTotal--;
+    if (!silent) {
+      showToast(action === 'ok' ? '✅ Aprendida como buena' : action === 'ignore' ? '⏭ Ignorada' :
+        d.fb === 'no_encontrada' ? 'Guardado (no estaba más en Facebook)' : action === 'edit' ? '✏️ Cambiada en Facebook y aprendida' : '❌ Borrada de Facebook');
+      if (!recoverItems.length) loadRecover();
+    }
+    return true;
+  } catch (e) { showToast('Error de conexión'); return false; }
+}
+async function recoverAllOk(btn) {
+  btn.disabled = true; btn.textContent = 'Guardando...';
+  for (const it of recoverItems.slice()) await recoverAct(it.id, 'ok', true);
+  showToast('✅ Página aprendida'); loadRecover();
+}
 
 let agentHistory = [];
 
