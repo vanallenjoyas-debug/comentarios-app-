@@ -992,7 +992,6 @@ function renderRecover() {
 }
 function recoverEdit(id) { const d = document.getElementById('redit-' + id); d.style.display = d.style.display === 'none' ? 'block' : 'none'; }
 async function recoverAct(id, action, silent) {
-  if (action === 'bad' && !confirm('Borra SOLO tu respuesta en Facebook (el comentario de la persona queda). ¿Seguro?')) return false;
   const text = action === 'edit' ? document.getElementById('rtext-' + id).value.trim() : '';
   if (action === 'edit' && !text) { showToast('Escribí la respuesta'); return false; }
   try {
