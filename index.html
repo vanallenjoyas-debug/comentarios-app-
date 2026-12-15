@@ -955,8 +955,9 @@ function showToast(msg){const t=document.getElementById('toast');t.textContent=m
 
 
 // ═══ RECUPERAR — revisar respuestas viejas de la IA ═══
-let recoverItems = [], recoverTotal = 0;
-const RB = 'border:none;border-radius:var(--radius-sm);padding:8px 14px;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:600;cursor:pointer;';
+let recoverItems = [], recoverTotal = 0, recoverSel = {};
+const RB = 'border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 14px;font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:600;cursor:pointer;background:var(--surface2);color:var(--text2);';
+const RCOL = { ok: 'var(--green)', edit: 'var(--accent)', bad: 'var(--red)', ignore: '#888' };
 async function loadRecover() {
   const feed = document.getElementById('feed');
   feed.innerHTML = '<div class="loading"><div class="spinner"></div><br>Cargando...</div>';
@@ -964,53 +965,63 @@ async function loadRecover() {
   try {
     const r = await fetch(BACKEND + '/agent/recover');
     const d = await r.json();
-    recoverItems = d.items || []; recoverTotal = d.total || 0;
+    recoverItems = d.items || []; recoverTotal = d.total || 0; recoverSel = {};
     renderRecover();
   } catch (e) { feed.innerHTML = '<div class="empty-state"><span class="emoji">⚠️</span>Error cargando</div>'; }
+}
+function recoverBtn(id, action, label) {
+  return '<button id="rb-' + action + '-' + id + '" style="' + RB + '" onclick="recoverPick(\'' + id + '\',\'' + action + '\')">' + label + '</button>';
 }
 function renderRecover() {
   const feed = document.getElementById('feed');
   if (!recoverItems.length) { feed.innerHTML = '<div class="empty-state"><span class="emoji">✅</span>Listo, no queda nada para recuperar</div>'; return; }
-  let h = '<div style="padding:8px 16px;font-size:13px;color:var(--text3)">Quedan <b style="color:var(--text)">' + recoverTotal + '</b> por revisar. Marcá solo las que te llamen la atención; el resto se ignora.</div>';
+  let h = '<div style="padding:8px 16px;font-size:13px;color:var(--text3)">Quedan <b style="color:var(--text)">' + recoverTotal + '</b>. Tildá lo que quieras y al final <b>Aplicar cambios</b>. Lo que no tildes se ignora.</div>';
   recoverItems.forEach(it => {
-    h += '<div class="history-card" id="rcard-' + it.id + '">' +
+    h += '<div class="history-card" id="rcard-' + it.id + '" style="border-left:4px solid transparent">' +
       '<div class="history-card-top"><span style="font-size:11px;color:var(--text3)">' + esc(it.video_title || '') + '</span><span class="history-time">' + formatTime(it.created_at) + '</span></div>' +
       '<div class="history-comment">' + esc(it.comment_text || '') + '</div>' +
       '<div class="history-reply">' + esc(it.reply_text || '') + '</div>' +
-      '<div id="redit-' + it.id + '" style="display:none;padding:0 16px 8px"><textarea id="rtext-' + it.id + '" style="width:100%;min-height:60px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px;font-family:inherit;font-size:14px">' + esc(it.reply_text || '') + '</textarea>' +
-        '<button style="' + RB + 'background:var(--accent);color:#111;margin-top:6px" onclick="recoverAct(\'' + it.id + '\',\'edit\')">Guardar y cambiar en Facebook</button></div>' +
-      '<div class="history-rating">' +
-        '<button style="' + RB + 'background:var(--green);color:#111" onclick="recoverAct(\'' + it.id + '\',\'ok\')">✅ Buena</button>' +
-        '<button style="' + RB + 'background:var(--surface2);color:var(--text);border:1px solid var(--border)" onclick="recoverEdit(\'' + it.id + '\')">✏️ Editar</button>' +
-        '<button style="' + RB + 'background:var(--red);color:#fff" onclick="recoverAct(\'' + it.id + '\',\'bad\')">❌ Mala</button>' +
-        '<button style="' + RB + 'background:transparent;color:var(--text3);border:1px solid var(--border);font-weight:400" onclick="recoverAct(\'' + it.id + '\',\'ignore\')">⏭ Ignorar</button>' +
-        
-      '</div></div>';
+      '<div id="redit-' + it.id + '" style="display:none;padding:0 16px 8px"><textarea id="rtext-' + it.id + '" style="width:100%;min-height:60px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px;font-family:inherit;font-size:14px">' + esc(it.reply_text || '') + '</textarea></div>' +
+      '<div class="history-rating">' + recoverBtn(it.id, 'ok', '✅ Buena') + recoverBtn(it.id, 'edit', '✏️ Editar') + recoverBtn(it.id, 'bad', '❌ Mala') + recoverBtn(it.id, 'ignore', '⏭ Ignorar') + '</div></div>';
   });
-  h += '<div style="padding:16px;text-align:center"><button style="' + RB + 'background:var(--green);color:#111;padding:12px 20px;font-size:14px" onclick="recoverRestIgnore(this)">⏭ Ignorar el resto → siguiente</button></div>';
-  feed.innerHTML = h;
+  h += '<div style="padding:16px;text-align:center;position:sticky;bottom:0;background:var(--bg,#111)"><button id="rapply" style="' + RB + 'background:var(--green);color:#111;border:none;padding:12px 24px;font-size:15px" onclick="recoverApply()">Aplicar cambios</button></div>';
+  feed.innerHTML = h; recoverCount();
 }
-function recoverEdit(id) { const d = document.getElementById('redit-' + id); d.style.display = d.style.display === 'none' ? 'block' : 'none'; }
-async function recoverAct(id, action, silent) {
-  const text = action === 'edit' ? document.getElementById('rtext-' + id).value.trim() : '';
-  if (action === 'edit' && !text) { showToast('Escribí la respuesta'); return false; }
-  try {
-    const r = await fetch(BACKEND + '/agent/recover/' + id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, text }) });
-    const d = await r.json();
-    if (!r.ok) { showToast('Error: ' + (d.error || r.status)); return false; }
-    const c = document.getElementById('rcard-' + id); c && c.remove();
-    recoverItems = recoverItems.filter(x => x.id !== id); recoverTotal--;
-    if (!silent) {
-      showToast(action === 'ok' ? '✅ Aprendida como buena' : action === 'ignore' ? '⏭ Ignorada' :
-        d.fb === 'no_encontrada' ? 'Guardado (no estaba más en Facebook)' : action === 'edit' ? '✏️ Cambiada en Facebook y aprendida' : '❌ Borrada de Facebook');
-      if (!recoverItems.length) loadRecover();
+function recoverPick(id, action) {
+  recoverSel[id] = recoverSel[id] === action ? undefined : action;
+  const cur = recoverSel[id];
+  ['ok', 'edit', 'bad', 'ignore'].forEach(a => {
+    const b = document.getElementById('rb-' + a + '-' + id);
+    if (b) { b.style.background = cur === a ? RCOL[a] : 'var(--surface2)'; b.style.color = cur === a ? (a === 'bad' ? '#fff' : '#111') : 'var(--text2)'; }
+  });
+  document.getElementById('rcard-' + id).style.borderLeftColor = cur ? RCOL[cur] : 'transparent';
+  document.getElementById('redit-' + id).style.display = cur === 'edit' ? 'block' : 'none';
+  if (cur === 'edit') document.getElementById('rtext-' + id).focus();
+  recoverCount();
+}
+function recoverCount() {
+  const n = Object.values(recoverSel).filter(Boolean).length, b = document.getElementById('rapply');
+  if (b) b.textContent = 'Aplicar cambios (' + n + ' tildadas, ' + (recoverItems.length - n) + ' se ignoran) → siguiente';
+}
+async function recoverApply() {
+  const btn = document.getElementById('rapply'); btn.disabled = true; btn.textContent = 'Aplicando...';
+  const jobs = recoverItems.map(it => {
+    const action = recoverSel[it.id] || 'ignore';
+    const text = action === 'edit' ? document.getElementById('rtext-' + it.id).value.trim() : '';
+    return { id: it.id, action: action === 'edit' && !text ? 'ignore' : action, text };
+  });
+  let errors = 0, i = 0;
+  async function worker() {
+    while (i < jobs.length) {
+      const j = jobs[i++];
+      try {
+        const r = await fetch(BACKEND + '/agent/recover/' + j.id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: j.action, text: j.text }) });
+        if (!r.ok) errors++;
+      } catch (e) { errors++; }
     }
-    return true;
-  } catch (e) { showToast('Error de conexión'); return false; }
-}
-async function recoverRestIgnore(btn) {
-  btn.disabled = true; btn.textContent = 'Pasando...';
-  for (const it of recoverItems.slice()) await recoverAct(it.id, 'ignore', true);
+  }
+  await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+  showToast(errors ? '⚠️ ' + errors + ' no se pudieron aplicar, quedan para la próxima' : '✅ Aplicado');
   loadRecover();
 }
 
