@@ -971,7 +971,7 @@ async function loadRecover() {
 function renderRecover() {
   const feed = document.getElementById('feed');
   if (!recoverItems.length) { feed.innerHTML = '<div class="empty-state"><span class="emoji">✅</span>Listo, no queda nada para recuperar</div>'; return; }
-  let h = '<div style="padding:8px 16px;font-size:13px;color:var(--text3)">Quedan <b style="color:var(--text)">' + recoverTotal + '</b> por revisar. Tocá solo las malas; al final apretá el botón verde.</div>';
+  let h = '<div style="padding:8px 16px;font-size:13px;color:var(--text3)">Quedan <b style="color:var(--text)">' + recoverTotal + '</b> por revisar. Marcá solo las que te llamen la atención; el resto se ignora.</div>';
   recoverItems.forEach(it => {
     h += '<div class="history-card" id="rcard-' + it.id + '">' +
       '<div class="history-card-top"><span style="font-size:11px;color:var(--text3)">' + esc(it.video_title || '') + '</span><span class="history-time">' + formatTime(it.created_at) + '</span></div>' +
@@ -983,10 +983,10 @@ function renderRecover() {
         '<button style="' + RB + 'background:var(--green);color:#111" onclick="recoverAct(\'' + it.id + '\',\'ok\')">✅ Buena</button>' +
         '<button style="' + RB + 'background:var(--surface2);color:var(--text);border:1px solid var(--border)" onclick="recoverEdit(\'' + it.id + '\')">✏️ Editar</button>' +
         '<button style="' + RB + 'background:var(--red);color:#fff" onclick="recoverAct(\'' + it.id + '\',\'bad\')">❌ Mala</button>' +
-        '<button style="' + RB + 'background:transparent;color:var(--text3);border:1px solid var(--border);font-weight:400" onclick="recoverAct(\'' + it.id + '\',\'ignore\')">⏭ Ignorar</button>' +
+        
       '</div></div>';
   });
-  h += '<div style="padding:16px;text-align:center"><button style="' + RB + 'background:var(--green);color:#111;padding:12px 20px;font-size:14px" onclick="recoverAllOk(this)">✅ Las ' + recoverItems.length + ' que quedan en esta página están buenas → siguiente</button></div>';
+  h += '<div style="padding:16px;text-align:center"><button style="' + RB + 'background:var(--green);color:#111;padding:12px 20px;font-size:14px" onclick="recoverRestIgnore(this)">⏭ Ignorar el resto → siguiente</button></div>';
   feed.innerHTML = h;
 }
 function recoverEdit(id) { const d = document.getElementById('redit-' + id); d.style.display = d.style.display === 'none' ? 'block' : 'none'; }
@@ -1008,10 +1008,10 @@ async function recoverAct(id, action, silent) {
     return true;
   } catch (e) { showToast('Error de conexión'); return false; }
 }
-async function recoverAllOk(btn) {
-  btn.disabled = true; btn.textContent = 'Guardando...';
-  for (const it of recoverItems.slice()) await recoverAct(it.id, 'ok', true);
-  showToast('✅ Página aprendida'); loadRecover();
+async function recoverRestIgnore(btn) {
+  btn.disabled = true; btn.textContent = 'Pasando...';
+  for (const it of recoverItems.slice()) await recoverAct(it.id, 'ignore', true);
+  loadRecover();
 }
 
 let agentHistory = [];
