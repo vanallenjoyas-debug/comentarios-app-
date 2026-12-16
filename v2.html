@@ -25,6 +25,10 @@
   .estado { font-size: 13px; color: var(--text2); margin-bottom: 14px; }
   .estado b { color: var(--green); font-weight: 500; }
   .estado b.off { color: var(--red); }
+  .progreso { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; font-size: 14px; line-height: 1.5; }
+  .progreso .etapa { font-weight: 600; margin-bottom: 4px; }
+  .progreso .etapa.listo { color: var(--green); } .progreso .etapa.amarillas { color: var(--yellow); } .progreso .etapa.todo { color: var(--accent); }
+  .progreso .nums { color: var(--text2); font-size: 13px; }
   .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; scrollbar-width: none; }
   .tab { background: var(--surface); border: 1px solid var(--border); color: var(--text2); border-radius: 999px; padding: 8px 14px; cursor: pointer; white-space: nowrap; font-size: 14px; }
   .tab.on { background: var(--accent); color: #0f0f0f; border-color: var(--accent); font-weight: 600; }
@@ -79,6 +83,7 @@
     <a class="link" href="index.html?v=1">Volver a v1</a>
   </header>
   <div class="estado" id="estado">Cargando…</div>
+  <div class="progreso" id="progreso" style="display:none"></div>
   <div class="tabs" id="tabs"></div>
   <div class="chips" id="chips"></div>
   <div class="leyenda" id="leyenda">
@@ -127,7 +132,7 @@ function salir() { localStorage.removeItem('panelKey'); document.getElementById(
 function iniciar() {
   document.getElementById('login').style.display = 'none';
   document.getElementById('app').style.display = 'block';
-  pintarTabs(); cargar(); contar();
+  pintarTabs(); cargar(); contar(); progreso();
 }
 
 function pintarTabs() {
@@ -139,6 +144,22 @@ function pintarTabs() {
 }
 function irA(t) { tab = t; cat = ''; verVistas = false; localStorage.setItem('v2tab', t); pintarTabs(); cargar(); }
 function filtrar(c) { cat = c; pintarTabs(); cargar(); }
+
+const pct = x => x.revisadas ? Math.round(100 * x.corregidas / x.revisadas) + '%' : '—';
+async function progreso() {
+  try {
+    const p = await api('/agente2/progreso'), box = document.getElementById('progreso');
+    const ETAPAS = {
+      todo: ['🔍 Seguí revisando todo', `Cuando corrijas menos de 1 de cada 10 (y revises al menos ${p.minimo} en la semana), alcanza con mirar las amarillas.`],
+      amarillas: ['🟡 Ya podés mirar solo las amarillas', 'Y las de técnica y privado. Si dos semanas seguidas corregís menos de 1 de cada 20, dejás de revisar.'],
+      listo: ['✅ Ya podés dejar de revisar', 'Atendé solo lo que llega a Telegram. Si ves algo grave, volvé a revisar todo.'],
+    };
+    const [titulo, texto] = ETAPAS[p.etapa];
+    box.innerHTML = `<div class="etapa ${p.etapa}">${titulo}</div><div>${texto}</div>
+      <div class="nums">Esta semana corregiste ${p.esta.corregidas} de ${p.esta.revisadas} revisadas (${pct(p.esta)}) · semana anterior ${p.anterior.corregidas} de ${p.anterior.revisadas} (${pct(p.anterior)})</div>`;
+    box.style.display = 'block';
+  } catch (e) {}
+}
 
 async function contar() {
   try {
@@ -233,7 +254,7 @@ async function hacer(id, tipo) {
   card.querySelectorAll('button').forEach(b => b.disabled = true);
   try {
     const r = await api('/agente2/accion', { tipo, n: datos[id].n, texto });
-    card.removeAttribute('data-pend');
+    card.removeAttribute('data-pend'); progreso();
     card.innerHTML = cabecera(datos[id]) + `<div class="hecho">${esc(r.mensaje)}</div>`;
     contar();
   } catch (e) {
@@ -247,7 +268,7 @@ async function yaLasVi() {
   const btn = document.getElementById('mas');
   const ns = [...document.querySelectorAll('.card[data-pend]')].map(c => datos[c.id.slice(2)].n);
   btn.disabled = true;
-  try { await api('/agente2/vistas', { ns }); window.scrollTo(0, 0); await cargar(); contar(); }
+  try { await api('/agente2/vistas', { ns }); window.scrollTo(0, 0); await cargar(); contar(); progreso(); }
   catch (e) { document.getElementById('estado').textContent = '❌ ' + e.message; }
   btn.disabled = false;
 }
