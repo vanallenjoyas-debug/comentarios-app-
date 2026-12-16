@@ -35,7 +35,9 @@
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
   .meta { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--text2); margin-bottom: 8px; flex-wrap: wrap; }
   .meta a { color: var(--text2); }
-  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .leyenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--text2); margin: -4px 0 14px; }
+  .leyenda span { display: flex; align-items: center; gap: 6px; }
   .dot.verde { background: var(--green); } .dot.amarillo { background: var(--yellow); } .dot.rojo { background: var(--red); }
   .badge { background: var(--surface2); border-radius: 6px; padding: 2px 7px; }
   .com { line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; }
@@ -79,6 +81,11 @@
   <div class="estado" id="estado">Cargando…</div>
   <div class="tabs" id="tabs"></div>
   <div class="chips" id="chips"></div>
+  <div class="leyenda" id="leyenda">
+    <span><i class="dot verde"></i>Seguro, respondió solo</span>
+    <span><i class="dot amarillo"></i>Respondió con dudas, conviene mirarla</span>
+    <span><i class="dot rojo"></i>No se animó a responder</span>
+  </div>
   <div id="lista"></div>
   <button class="btn mas" id="mas" style="display:none">Ver más</button>
 </div>
@@ -172,7 +179,7 @@ async function cargar(mas) {
 }
 
 function cabecera(x) {
-  return `<div class="meta"><span class="dot ${esc(x.semaforo)}"></span><span class="badge">${esc(x.categoria || 'otro')}</span>
+  return `<div class="meta"><span class="dot ${esc(x.semaforo)}" title="${x.semaforo === 'verde' ? 'Seguro, respondió solo' : x.semaforo === 'amarillo' ? 'Respondió con dudas' : 'No se animó a responder'}"></span><span class="badge">${esc(x.categoria || 'otro')}</span>
     <span>${esc(x.autor || '')}</span><span>${cuando(x.creado)}</span>
     ${x.post_url ? `<a href="${esc(x.post_url)}" target="_blank" rel="noopener">ver video</a>` : ''}</div>
     <div class="com">${esc(x.comentario || '(emoji)')}</div>`;
