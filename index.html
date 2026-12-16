@@ -254,6 +254,7 @@
       <h2>Comentarios</h2>
       <div class="header-right">
         <span class="badge-count" id="pending-count">cargando...</span>
+        <a class="btn-logout" href="v2.html" style="text-decoration:none;color:var(--accent)">Probar v2</a>
         <button class="btn-logout" onclick="doLogout()">Salir</button>
       </div>
     </div>
@@ -282,6 +283,9 @@
 </div>
 <div class="toast" id="toast"></div>
 <script>
+// Elegir versión: ?v=1 vuelve a la v1 y la recuerda; si la última elegida fue la v2, se abre esa.
+if(new URLSearchParams(location.search).get('v')==='1')localStorage.setItem('version','v1');
+else if(localStorage.getItem('version')==='v2'&&!location.search.includes('auth='))location.replace('v2.html');
 const BACKEND='https://comentarios-backend-production.up.railway.app';
 // La clave NO vive en esta página: el servidor la controla en cada pedido.
 const _fetch=window.fetch.bind(window);

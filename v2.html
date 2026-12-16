@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Comentarios v2</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f0f0f; --surface: #1a1a1a; --surface2: #242424; --border: #2e2e2e;
+    --text: #f0f0f0; --text2: #888; --text3: #555;
+    --accent: #e8d5a3; --accent2: #c4a96a;
+    --green: #4ade80; --red: #f87171; --yellow: #facc15;
+    --radius: 14px; --radius-sm: 8px;
+  }
+  html, body { min-height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; -webkit-font-smoothing: antialiased; }
+  button, textarea, input { font-family: inherit; font-size: 15px; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0 16px; }
+  header h1 { font-size: 20px; color: var(--accent); font-weight: 600; }
+  header h1 small { font-size: 12px; color: var(--text2); font-weight: 400; margin-left: 6px; }
+  .link { color: var(--text2); font-size: 13px; text-decoration: none; border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
+  .link:hover { color: var(--text); }
+  .estado { font-size: 13px; color: var(--text2); margin-bottom: 14px; }
+  .estado b { color: var(--green); font-weight: 500; }
+  .estado b.off { color: var(--red); }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; scrollbar-width: none; }
+  .tab { background: var(--surface); border: 1px solid var(--border); color: var(--text2); border-radius: 999px; padding: 8px 14px; cursor: pointer; white-space: nowrap; font-size: 14px; }
+  .tab.on { background: var(--accent); color: #0f0f0f; border-color: var(--accent); font-weight: 600; }
+  .tab .num { opacity: .7; margin-left: 4px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip { background: transparent; border: 1px solid var(--border); color: var(--text2); border-radius: 999px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
+  .chip.on { border-color: var(--accent2); color: var(--accent); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+  .meta { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--text2); margin-bottom: 8px; flex-wrap: wrap; }
+  .meta a { color: var(--text2); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot.verde { background: var(--green); } .dot.amarillo { background: var(--yellow); } .dot.rojo { background: var(--red); }
+  .badge { background: var(--surface2); border-radius: 6px; padding: 2px 7px; }
+  .com { line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; }
+  .resp { margin-top: 10px; padding: 10px 12px; background: var(--surface2); border-radius: var(--radius-sm); border-left: 3px solid var(--accent2); line-height: 1.45; white-space: pre-wrap; }
+  .resp.prop { border-left-color: var(--text3); color: var(--text2); }
+  .duda { margin-top: 8px; font-size: 13px; color: var(--yellow); }
+  .acc { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: var(--radius-sm); padding: 8px 12px; cursor: pointer; font-size: 14px; }
+  .btn:hover { border-color: var(--text3); }
+  .btn.ok { background: var(--accent); color: #0f0f0f; border-color: var(--accent); font-weight: 600; }
+  .btn.del { color: var(--red); }
+  .btn.del.seguro { background: var(--red); color: #0f0f0f; border-color: var(--red); font-weight: 600; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  textarea { width: 100%; margin-top: 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); padding: 10px 12px; min-height: 64px; resize: vertical; outline: none; }
+  textarea:focus { border-color: var(--accent2); }
+  .hecho { margin-top: 10px; font-size: 13px; color: var(--green); }
+  .hecho.err { color: var(--red); }
+  .vacio { text-align: center; color: var(--text2); padding: 40px 0; }
+  .mas { display: block; margin: 12px auto 24px; }
+  #login { max-width: 340px; margin: 18vh auto 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+  #login h1 { color: var(--accent); text-align: center; margin-bottom: 8px; }
+  #login input { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; color: var(--text); outline: none; }
+  #login .err { color: var(--red); font-size: 13px; text-align: center; display: none; }
+</style>
+</head>
+<body>
+
+<div id="login" style="display:none">
+  <h1>Comentarios v2</h1>
+  <input id="lu" placeholder="Usuario" autocomplete="username">
+  <input id="lp" type="password" placeholder="Contraseña" autocomplete="current-password">
+  <button class="btn ok" onclick="entrar()">Entrar</button>
+  <div class="err" id="lerr">Usuario o contraseña incorrectos</div>
+</div>
+
+<div class="wrap" id="app" style="display:none">
+  <header>
+    <h1>Comentarios <small>v2 · Facebook</small></h1>
+    <a class="link" href="index.html?v=1">Volver a v1</a>
+  </header>
+  <div class="estado" id="estado">Cargando…</div>
+  <div class="tabs" id="tabs"></div>
+  <div class="chips" id="chips"></div>
+  <div id="lista"></div>
+  <button class="btn mas" id="mas" style="display:none" onclick="cargar(true)">Ver más</button>
+</div>
+
+<script>
+const BACKEND = 'https://comentarios-backend-production.up.railway.app';
+const TABS = [
+  { id: 'publicadas', nombre: 'Respondió el agente' },
+  { id: 'dudas', nombre: 'Dudas' },
+  { id: 'sin', nombre: 'No respondió' },
+  { id: 'mano', nombre: 'Responder a mano' },
+];
+const CATS = ['elogio', 'chiste', 'hate', 'privado', 'tecnica', 'video', 'otro'];
+let tab = localStorage.getItem('v2tab') || 'publicadas', cat = '', page = 0, fbCursor = null, datos = {};
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cuando = d => { if (!d) return ''; const m = (Date.now() - new Date(d)) / 6e4; return m < 60 ? `hace ${Math.max(1, m | 0)} min` : m < 1440 ? `hace ${m / 60 | 0} h` : new Date(d).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }); };
+
+async function api(path, body) {
+  const r = await fetch(BACKEND + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'X-Panel-Key': localStorage.getItem('panelKey') || '', ...(body ? { 'content-type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (r.status === 401) { salir(); throw new Error('Sesión vencida'); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Error ' + r.status);
+  return d;
+}
+
+async function entrar() {
+  const k = document.getElementById('lu').value.trim().toLowerCase() + ':' + document.getElementById('lp').value;
+  const r = await fetch(BACKEND + '/auth/panel', { headers: { 'X-Panel-Key': k } }).catch(() => null);
+  if (r && r.ok) { localStorage.setItem('panelKey', k); iniciar(); }
+  else document.getElementById('lerr').style.display = 'block';
+}
+function salir() { localStorage.removeItem('panelKey'); document.getElementById('app').style.display = 'none'; document.getElementById('login').style.display = 'flex'; }
+
+function iniciar() {
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  pintarTabs(); cargar(); contar();
+}
+
+function pintarTabs() {
+  document.getElementById('tabs').innerHTML = TABS.map(t => `<button class="tab ${t.id === tab ? 'on' : ''}" onclick="irA('${t.id}')">${t.nombre}<span class="num" id="num-${t.id}"></span></button>`).join('');
+  document.getElementById('chips').innerHTML = tab === 'publicadas'
+    ? ['', ...CATS].map(c => `<button class="chip ${c === cat ? 'on' : ''}" onclick="filtrar('${c}')">${c || 'todas'}</button>`).join('')
+    : '';
+}
+function irA(t) { tab = t; cat = ''; localStorage.setItem('v2tab', t); pintarTabs(); cargar(); }
+function filtrar(c) { cat = c; pintarTabs(); cargar(); }
+
+async function contar() {
+  try {
+    const [p, d, s] = await Promise.all(['publicadas', 'dudas', 'sin'].map(v => api(`/agente2/items?vista=${v}`)));
+    const on = p.modo === 'on';
+    document.getElementById('estado').innerHTML = `Agente <b class="${on ? '' : 'off'}">${on ? 'prendido' : 'apagado'}</b> · respondió ${p.total} · ${d.total} dudas`;
+    document.getElementById('num-publicadas').textContent = p.total;
+    document.getElementById('num-dudas').textContent = d.total || '';
+    document.getElementById('num-sin').textContent = s.total || '';
+  } catch (e) { document.getElementById('estado').textContent = e.message; }
+}
+
+async function cargar(mas) {
+  const lista = document.getElementById('lista'), btnMas = document.getElementById('mas');
+  if (!mas) { page = 0; fbCursor = null; datos = {}; lista.innerHTML = '<div class="vacio">Cargando…</div>'; }
+  btnMas.style.display = 'none';
+  try {
+    let html = '', hayMas = false;
+    if (tab === 'mano') {
+      const d = await api('/fb/comments' + (mas && fbCursor ? '?after=' + encodeURIComponent(fbCursor) : ''));
+      fbCursor = d.nextCursor; hayMas = !!fbCursor;
+      d.comments.forEach(c => { datos['f' + c.id] = c; html += tarjetaMano(c); });
+      if (!mas && !d.comments.length) html = '<div class="vacio">No hay comentarios sin responder 🙌</div>';
+    } else {
+      if (mas) page++;
+      const d = await api(`/agente2/items?vista=${tab}&page=${page}${cat ? '&categoria=' + cat : ''}`);
+      d.items.forEach(x => { datos['n' + x.n] = x; html += tarjeta(x); });
+      hayMas = (page + 1) * 20 < d.total;
+      if (!mas && !d.items.length) html = `<div class="vacio">${tab === 'dudas' ? 'No hay dudas pendientes 🙌' : 'Nada por acá'}</div>`;
+    }
+    if (mas) lista.insertAdjacentHTML('beforeend', html); else lista.innerHTML = html;
+    btnMas.style.display = hayMas ? 'block' : 'none';
+  } catch (e) { lista.innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
+}
+
+function cabecera(x) {
+  return `<div class="meta"><span class="dot ${esc(x.semaforo)}"></span><span class="badge">${esc(x.categoria || 'otro')}</span>
+    <span>${esc(x.autor || '')}</span><span>${cuando(x.creado)}</span>
+    ${x.post_url ? `<a href="${esc(x.post_url)}" target="_blank" rel="noopener">ver video</a>` : ''}</div>
+    <div class="com">${esc(x.comentario || '(emoji)')}</div>`;
+}
+
+function tarjeta(x) {
+  const id = 'n' + x.n;
+  let cuerpo = '', botones = '';
+  if (x.publicado) {
+    cuerpo = `<div class="resp">${esc(x.respuesta)}</div>`;
+    botones = `<button class="btn" onclick="editar('${id}')">✏️ Editar</button>
+      <button class="btn del" onclick="borrar(this,'${id}')">🗑 Borrar de Facebook</button>`;
+  } else {
+    const prop = x.sugerida || x.respuesta;
+    cuerpo = (prop ? `<div class="resp prop">Propuesta: ${esc(prop)}</div>` : '') +
+      `<div class="duda">${esc(x.duda || x.motivo || '')}</div>`;
+    botones = (x.sugerida ? `<button class="btn ok" onclick="hacer('${id}','a')">✅ Publicar propuesta</button>` : '') +
+      `<button class="btn" onclick="editar('${id}')">✏️ Responder yo</button>
+       <button class="btn del" onclick="hacer('${id}','d')">🗑 Descartar</button>`;
+  }
+  return `<div class="card" id="c-${id}">${cabecera(x)}${cuerpo}<div class="acc">${botones}</div><div id="e-${id}"></div></div>`;
+}
+
+function tarjetaMano(c) {
+  const id = 'f' + c.id;
+  return `<div class="card" id="c-${id}">
+    <div class="meta"><span>${esc(c.author)}</span><span>${cuando(c.publishedAt)}</span><span>${esc((c.postMessage || '').slice(0, 50))}</span></div>
+    <div class="com">${esc(c.text || '(emoji)')}</div>
+    <textarea id="t-${id}" placeholder="Tu respuesta…"></textarea>
+    <div class="acc"><button class="btn ok" onclick="responderMano('${id}')">Responder</button>
+    <button class="btn del" onclick="descartarMano('${id}')">Descartar</button></div><div id="e-${id}"></div></div>`;
+}
+
+function editar(id) {
+  const x = datos[id], box = document.getElementById('e-' + id);
+  if (box.querySelector('textarea')) return;
+  box.innerHTML = `<textarea id="t-${id}">${esc(x.publicado ? x.respuesta : (x.sugerida || ''))}</textarea>
+    <div class="acc"><button class="btn ok" onclick="hacer('${id}','e')">${x.publicado ? 'Guardar en Facebook' : 'Publicar'}</button>
+    <button class="btn" onclick="this.closest('[id^=e-]').innerHTML=''">Cancelar</button></div>`;
+  document.getElementById('t-' + id).focus();
+}
+
+function borrar(btn, id) {
+  if (!btn.classList.contains('seguro')) { btn.classList.add('seguro'); btn.textContent = '¿Seguro? Tocá de nuevo'; setTimeout(() => { btn.classList.remove('seguro'); btn.textContent = '🗑 Borrar de Facebook'; }, 4000); return; }
+  hacer(id, 'd');
+}
+
+async function hacer(id, tipo) {
+  const card = document.getElementById('c-' + id), texto = document.getElementById('t-' + id)?.value.trim();
+  if (tipo === 'e' && !texto) return;
+  card.querySelectorAll('button').forEach(b => b.disabled = true);
+  try {
+    const r = await api('/agente2/accion', { tipo, n: datos[id].n, texto });
+    card.innerHTML = cabecera(datos[id]) + `<div class="hecho">${esc(r.mensaje)}</div>`;
+    contar();
+  } catch (e) {
+    card.querySelectorAll('button').forEach(b => b.disabled = false);
+    document.getElementById('e-' + id).insertAdjacentHTML('beforeend', `<div class="hecho err">${esc(e.message)}</div>`);
+  }
+}
+
+async function responderMano(id) {
+  const c = datos[id], texto = document.getElementById('t-' + id).value.trim(), card = document.getElementById('c-' + id);
+  if (!texto) return;
+  card.querySelectorAll('button').forEach(b => b.disabled = true);
+  try {
+    await api(`/fb/comments/${encodeURIComponent(c.id)}/reply`, { text: texto, commentText: c.text || '', videoTitle: c.postMessage || '', userEdited: true });
+    card.innerHTML = `<div class="com">${esc(c.text || '')}</div><div class="resp">${esc(texto)}</div><div class="hecho">✅ Respondido</div>`;
+  } catch (e) {
+    card.querySelectorAll('button').forEach(b => b.disabled = false);
+    document.getElementById('e-' + id).innerHTML = `<div class="hecho err">${esc(e.message)}</div>`;
+  }
+}
+
+async function descartarMano(id) {
+  const card = document.getElementById('c-' + id);
+  try { await api('/state/discarded', { id: datos[id].id }); card.remove(); }
+  catch (e) { document.getElementById('e-' + id).innerHTML = `<div class="hecho err">${esc(e.message)}</div>`; }
+}
+
+document.getElementById('lp').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
+localStorage.setItem('version', 'v2');
+if (localStorage.getItem('panelKey')) iniciar(); else document.getElementById('login').style.display = 'flex';
+</script>
+</body>
+</html>
