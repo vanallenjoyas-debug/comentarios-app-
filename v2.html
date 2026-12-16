@@ -199,10 +199,16 @@ async function cargar(mas) {
   } catch (e) { lista.innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
 }
 
+// Al pasar el mouse por "ver video": título del post (sin hashtags) y de qué trata
+function infoPost(x) {
+  const tit = String(x.post_msg || '').replace(/#\S+/g, '').split('\n').map(s => s.trim()).filter(Boolean)[0] || 'Post sin texto';
+  return tit + (x.tema ? '\n\n' + x.tema : '');
+}
+
 function cabecera(x) {
   return `<div class="meta"><span class="dot ${esc(x.semaforo)}" title="${x.semaforo === 'verde' ? 'Seguro, respondió solo' : x.semaforo === 'amarillo' ? 'Respondió con dudas' : 'No se animó a responder'}"></span><span class="badge">${esc(x.categoria || 'otro')}</span>
     <span>${esc(x.autor || '')}</span><span>${cuando(x.creado)}</span>
-    ${x.post_url ? `<a href="${esc(x.post_url)}" target="_blank" rel="noopener">ver video</a>` : ''}</div>
+    ${x.post_url ? `<a href="${esc(x.post_url)}" target="_blank" rel="noopener" title="${esc(infoPost(x))}">ver video</a>` : ''}</div>
     <div class="com">${esc(x.comentario || '(emoji)')}</div>`;
 }
 
