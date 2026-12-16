@@ -80,7 +80,7 @@
   <div class="tabs" id="tabs"></div>
   <div class="chips" id="chips"></div>
   <div id="lista"></div>
-  <button class="btn mas" id="mas" style="display:none" onclick="cargar(true)">Ver más</button>
+  <button class="btn mas" id="mas" style="display:none">Ver más</button>
 </div>
 
 <script>
@@ -92,7 +92,7 @@ const TABS = [
   { id: 'mano', nombre: 'Responder a mano' },
 ];
 const CATS = ['elogio', 'chiste', 'hate', 'privado', 'tecnica', 'video', 'otro'];
-let tab = localStorage.getItem('v2tab') || 'publicadas', cat = '', page = 0, fbCursor = null, datos = {};
+let tab = localStorage.getItem('v2tab') || 'publicadas', cat = '', verVistas = false, page = 0, fbCursor = null, datos = {};
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cuando = d => { if (!d) return ''; const m = (Date.now() - new Date(d)) / 6e4; return m < 60 ? `hace ${Math.max(1, m | 0)} min` : m < 1440 ? `hace ${m / 60 | 0} h` : new Date(d).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }); };
@@ -127,9 +127,10 @@ function pintarTabs() {
   document.getElementById('tabs').innerHTML = TABS.map(t => `<button class="tab ${t.id === tab ? 'on' : ''}" onclick="irA('${t.id}')">${t.nombre}<span class="num" id="num-${t.id}"></span></button>`).join('');
   document.getElementById('chips').innerHTML = tab === 'publicadas'
     ? ['', ...CATS].map(c => `<button class="chip ${c === cat ? 'on' : ''}" onclick="filtrar('${c}')">${c || 'todas'}</button>`).join('')
+      + `<button class="chip ${verVistas ? 'on' : ''}" onclick="verVistas=!verVistas;pintarTabs();cargar()">👁 ya vistas</button>`
     : '';
 }
-function irA(t) { tab = t; cat = ''; localStorage.setItem('v2tab', t); pintarTabs(); cargar(); }
+function irA(t) { tab = t; cat = ''; verVistas = false; localStorage.setItem('v2tab', t); pintarTabs(); cargar(); }
 function filtrar(c) { cat = c; pintarTabs(); cargar(); }
 
 async function contar() {
@@ -156,13 +157,17 @@ async function cargar(mas) {
       if (!mas && !d.comments.length) html = '<div class="vacio">No hay comentarios sin responder 🙌</div>';
     } else {
       if (mas) page++;
-      const d = await api(`/agente2/items?vista=${tab}&page=${page}${cat ? '&categoria=' + cat : ''}`);
+      const vista = tab === 'publicadas' && verVistas ? 'vistas' : tab;
+      const d = await api(`/agente2/items?vista=${vista}&page=${page}${cat ? '&categoria=' + cat : ''}`);
       d.items.forEach(x => { datos['n' + x.n] = x; html += tarjeta(x); });
       hayMas = (page + 1) * 20 < d.total;
       if (!mas && !d.items.length) html = `<div class="vacio">${tab === 'dudas' ? 'No hay dudas pendientes 🙌' : 'Nada por acá'}</div>`;
     }
     if (mas) lista.insertAdjacentHTML('beforeend', html); else lista.innerHTML = html;
-    btnMas.style.display = hayMas ? 'block' : 'none';
+    const marcar = tab === 'publicadas' && !verVistas && lista.querySelector('.card[data-pend]');
+    btnMas.textContent = marcar ? '✅ Ya las vi, mostrame más' : 'Ver más';
+    btnMas.onclick = marcar ? yaLasVi : () => cargar(true);
+    btnMas.style.display = hayMas || marcar ? 'block' : 'none';
   } catch (e) { lista.innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
 }
 
@@ -178,7 +183,7 @@ function tarjeta(x) {
   let cuerpo = '', botones = '';
   if (x.publicado) {
     cuerpo = `<div class="resp">${esc(x.respuesta)}</div>`;
-    botones = `<button class="btn" onclick="editar('${id}')">✏️ Editar</button>
+    botones = (verVistas ? '' : `<button class="btn ok" onclick="hacer('${id}','a')">✅ Está bien</button>`) + `<button class="btn" onclick="editar('${id}')">✏️ Editar</button>
       <button class="btn del" onclick="borrar(this,'${id}')">🗑 Borrar de Facebook</button>`;
   } else {
     const prop = x.sugerida || x.respuesta;
@@ -188,7 +193,7 @@ function tarjeta(x) {
       `<button class="btn" onclick="editar('${id}')">✏️ Responder yo</button>
        <button class="btn del" onclick="hacer('${id}','d')">🗑 Descartar</button>`;
   }
-  return `<div class="card" id="c-${id}">${cabecera(x)}${cuerpo}<div class="acc">${botones}</div><div id="e-${id}"></div></div>`;
+  return `<div class="card" id="c-${id}" ${x.publicado && tab === 'publicadas' && !verVistas ? 'data-pend' : ''}>${cabecera(x)}${cuerpo}<div class="acc">${botones}</div><div id="e-${id}"></div></div>`;
 }
 
 function tarjetaMano(c) {
@@ -221,12 +226,23 @@ async function hacer(id, tipo) {
   card.querySelectorAll('button').forEach(b => b.disabled = true);
   try {
     const r = await api('/agente2/accion', { tipo, n: datos[id].n, texto });
+    card.removeAttribute('data-pend');
     card.innerHTML = cabecera(datos[id]) + `<div class="hecho">${esc(r.mensaje)}</div>`;
     contar();
   } catch (e) {
     card.querySelectorAll('button').forEach(b => b.disabled = false);
     document.getElementById('e-' + id).insertAdjacentHTML('beforeend', `<div class="hecho err">${esc(e.message)}</div>`);
   }
+}
+
+// Las que quedaron sin tocar en pantalla cuentan como buenas y no vuelven a aparecer
+async function yaLasVi() {
+  const btn = document.getElementById('mas');
+  const ns = [...document.querySelectorAll('.card[data-pend]')].map(c => datos[c.id.slice(2)].n);
+  btn.disabled = true;
+  try { await api('/agente2/vistas', { ns }); window.scrollTo(0, 0); await cargar(); contar(); }
+  catch (e) { document.getElementById('estado').textContent = '❌ ' + e.message; }
+  btn.disabled = false;
 }
 
 async function responderMano(id) {
