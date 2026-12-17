@@ -22,6 +22,10 @@
   header h1 small { font-size: 12px; color: var(--text2); font-weight: 400; margin-left: 6px; }
   .link { color: var(--text2); font-size: 13px; text-decoration: none; border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
   .link:hover { color: var(--text); }
+  .redes { display: flex; gap: 6px; margin-left: 10px; }
+  .red { background: var(--surface); color: var(--text2); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 14px; }
+  .red.on { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
+  header .izq { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
   .estado { font-size: 13px; color: var(--text2); margin-bottom: 14px; }
   .estado b { color: var(--green); font-weight: 500; }
   .estado b.off { color: var(--red); }
@@ -79,31 +83,34 @@
 
 <div class="wrap" id="app" style="display:none">
   <header>
-    <h1>Comentarios <small>v2 · Facebook</small></h1>
+    <div class="izq"><h1>Comentarios</h1><div class="redes" id="redes"></div></div>
     <a class="link" href="index.html?v=1">Volver a v1</a>
   </header>
   <div class="estado" id="estado">Cargando…</div>
   <div class="progreso" id="progreso" style="display:none"></div>
   <div class="tabs" id="tabs"></div>
   <div class="chips" id="chips"></div>
-  <div class="leyenda" id="leyenda">
-    <span><i class="dot verde"></i>Seguro, respondió solo</span>
-    <span><i class="dot amarillo"></i>Respondió con dudas, conviene mirarla</span>
-    <span><i class="dot rojo"></i>No se animó a responder</span>
-  </div>
+  <div class="leyenda" id="leyenda"></div>
   <div id="lista"></div>
   <button class="btn mas" id="mas" style="display:none">Ver más</button>
 </div>
 
 <script>
 const BACKEND = 'https://comentarios-backend-production.up.railway.app';
-const TABS = [
-  { id: 'publicadas', nombre: 'Respondió el agente' },
-  { id: 'dudas', nombre: 'Dudas' },
-  { id: 'sin', nombre: 'No respondió' },
-  { id: 'mano', nombre: 'Responder a mano' },
-  { id: 'yt', nombre: 'YouTube (prueba)' },
-];
+const REDES = {
+  fb: { nombre: 'Facebook', tabs: [
+    { id: 'publicadas', nombre: 'Respondió el agente' },
+    { id: 'dudas', nombre: 'Dudas' },
+    { id: 'sin', nombre: 'No respondió' },
+    { id: 'mano', nombre: 'Responder a mano' },
+  ], leyenda: ['Seguro, respondió solo', 'Respondió con dudas, conviene mirarla', 'No se animó a responder'] },
+  yt: { nombre: 'YouTube', tabs: [
+    { id: 'yt', nombre: 'Para aprobar' },
+    { id: 'yt_hechas', nombre: 'Publicadas' },
+  ], leyenda: ['Está seguro', 'Tiene dudas, mirala bien', 'No se animó a responder'] },
+};
+let red = localStorage.getItem('v2red') || 'fb';
+const nombreRed = () => REDES[red].nombre;
 const CATS = ['elogio', 'chiste', 'hate', 'privado', 'tecnica', 'video', 'otro'];
 let tab = localStorage.getItem('v2tab') || 'publicadas', cat = '', verVistas = false, page = 0, fbCursor = null, datos = {};
 
@@ -133,17 +140,22 @@ function salir() { localStorage.removeItem('panelKey'); document.getElementById(
 function iniciar() {
   document.getElementById('login').style.display = 'none';
   document.getElementById('app').style.display = 'block';
-  if (/[?&]yt=ok/.test(location.search)) { tab = 'yt'; localStorage.setItem('v2tab', 'yt'); history.replaceState(null, '', location.pathname); }
+  if (/[?&]yt=ok/.test(location.search)) { red = 'yt'; tab = 'yt'; localStorage.setItem('v2red', 'yt'); localStorage.setItem('v2tab', 'yt'); history.replaceState(null, '', location.pathname); }
+  if (!REDES[red].tabs.some(t => t.id === tab)) tab = REDES[red].tabs[0].id;
   pintarTabs(); cargar(); contar(); progreso();
 }
 
 function pintarTabs() {
-  document.getElementById('tabs').innerHTML = TABS.map(t => `<button class="tab ${t.id === tab ? 'on' : ''}" onclick="irA('${t.id}')">${t.nombre}<span class="num" id="num-${t.id}"></span></button>`).join('');
+  document.getElementById('redes').innerHTML = Object.entries(REDES).map(([k, r]) => `<button class="red ${k === red ? 'on' : ''}" onclick="cambiarRed('${k}')">${r.nombre}</button>`).join('');
+  document.getElementById('leyenda').innerHTML = ['verde', 'amarillo', 'rojo'].map((c, i) => `<span><i class="dot ${c}"></i>${REDES[red].leyenda[i]}</span>`).join('');
+  document.getElementById('progreso').style.display = red === 'fb' && document.getElementById('progreso').innerHTML ? 'flex' : 'none';
+  document.getElementById('tabs').innerHTML = REDES[red].tabs.map(t => `<button class="tab ${t.id === tab ? 'on' : ''}" onclick="irA('${t.id}')">${t.nombre}<span class="num" id="num-${t.id}"></span></button>`).join('');
   document.getElementById('chips').innerHTML = tab === 'publicadas'
     ? ['', 'mirar', ...CATS].map(c => `<button class="chip ${c === cat ? 'on' : ''}" onclick="filtrar('${c}')">${c === 'mirar' ? '🟡 para mirar' : c || 'todas'}</button>`).join('')
       + `<button class="chip ${verVistas ? 'on' : ''}" onclick="verVistas=!verVistas;pintarTabs();cargar()">👁 ya vistas</button>`
     : '';
 }
+function cambiarRed(r) { if (r === red) return; red = r; localStorage.setItem('v2red', r); contar(); irA(REDES[r].tabs[0].id); }
 function irA(t) { tab = t; cat = ''; verVistas = false; localStorage.setItem('v2tab', t); pintarTabs(); cargar(); }
 async function conectarYT() {
   try { location.href = (await api('/agente2/yt/conectar')).url; } catch (e) { alert(e.message); }
@@ -164,11 +176,20 @@ async function progreso() {
     box.title = detalle;
     box.innerHTML = `<span class="etapa ${p.etapa}">${ETAPAS[p.etapa]}</span>` +
       (p.etapa === 'amarillas' ? ` <button class="btn ok" style="margin-left:8px" onclick="if(tab!=='publicadas')irA('publicadas');filtrar('mirar')">Mostrámelas</button>` : '');
-    box.style.display = 'flex';
+    box.style.display = red === 'fb' ? 'flex' : 'none';
   } catch (e) {}
 }
 
 async function contar() {
+  if (red === 'yt') {
+    try {
+      const [a, h] = await Promise.all(['yt', 'yt_hechas'].map(v => api(`/agente2/items?vista=${v}`)));
+      document.getElementById('estado').innerHTML = `Agente en <b class="off">prueba</b> · no publica nada sin que lo apruebes · ${a.total} para aprobar`;
+      document.getElementById('num-yt').textContent = a.total || '';
+      document.getElementById('num-yt_hechas').textContent = h.total || '';
+    } catch (e) { document.getElementById('estado').textContent = e.message; }
+    return;
+  }
   try {
     const [p, d, s] = await Promise.all(['publicadas', 'dudas', 'sin'].map(v => api(`/agente2/items?vista=${v}`)));
     const on = p.modo === 'on';
@@ -198,13 +219,12 @@ async function cargar(mas) {
           lista.innerHTML = `<div class="vacio">Para probar YouTube, conectá tu canal una vez.<br><br><button class="btn ok" onclick="conectarYT()">Conectar YouTube</button></div>`;
           return;
         }
-        html = `<div class="vacio" style="padding:10px">🧪 Prueba: acá no se publica nada. Es lo que respondería en YouTube.</div>`;
       }
       const vista = tab === 'publicadas' && verVistas ? 'vistas' : tab;
       const d = await api(`/agente2/items?vista=${vista}&page=${page}${cat ? '&categoria=' + cat : ''}`);
       d.items.forEach(x => { datos['n' + x.n] = x; html += tarjeta(x); });
       hayMas = (page + 1) * 20 < d.total;
-      if (!mas && !d.items.length) html += `<div class="vacio">${tab === 'yt' ? 'Todavía no hay respuestas de prueba. Volvé en unos minutos.' : tab === 'dudas' ? 'No hay dudas pendientes 🙌' : cat === 'mirar' && !verVistas ? 'No hay amarillas para mirar 🙌' : 'Nada por acá'}</div>`;
+      if (!mas && !d.items.length) html += `<div class="vacio">${tab === 'yt' ? 'No hay nada para aprobar 🙌' : tab === 'yt_hechas' ? 'Todavía no publicaste ninguna' : tab === 'dudas' ? 'No hay dudas pendientes 🙌' : cat === 'mirar' && !verVistas ? 'No hay amarillas para mirar 🙌' : 'Nada por acá'}</div>`;
     }
     if (mas) lista.insertAdjacentHTML('beforeend', html); else lista.innerHTML = html;
     const marcar = tab === 'publicadas' && !verVistas && lista.querySelector('.card[data-pend]');
@@ -229,13 +249,12 @@ function cabecera(x) {
 
 function tarjeta(x) {
   const id = 'n' + x.n;
-  if (x.red === 'yt') return `<div class="card">${cabecera(x)}` +
-    (x.respuesta ? `<div class="resp prop">Respondería: ${esc(x.respuesta)}</div>` : `<div class="duda">No respondería · ${esc(x.motivo || '')}</div>`) + `</div>`;
+  if (x.red === 'yt' && !x.publicado && !x.sugerida) x.sugerida = x.respuesta;
   let cuerpo = '', botones = '';
   if (x.publicado) {
     cuerpo = `<div class="resp">${esc(x.respuesta)}</div>`;
     botones = (verVistas ? '' : `<button class="btn ok" onclick="hacer('${id}','a')">✅ Está bien</button>`) + `<button class="btn" onclick="editar('${id}')">✏️ Editar</button>
-      <button class="btn del" onclick="borrar(this,'${id}')">🗑 Borrar de Facebook</button>`;
+      <button class="btn del" onclick="borrar(this,'${id}')">🗑 Borrar de ${nombreRed()}</button>`;
   } else {
     const prop = x.sugerida || x.respuesta;
     cuerpo = (prop ? `<div class="resp prop">Propuesta: ${esc(prop)}</div>` : '') +
@@ -261,13 +280,13 @@ function editar(id) {
   const x = datos[id], box = document.getElementById('e-' + id);
   if (box.querySelector('textarea')) return;
   box.innerHTML = `<textarea id="t-${id}">${esc(x.publicado ? x.respuesta : (x.sugerida || ''))}</textarea>
-    <div class="acc"><button class="btn ok" onclick="hacer('${id}','e')">${x.publicado ? 'Guardar en Facebook' : 'Publicar'}</button>
+    <div class="acc"><button class="btn ok" onclick="hacer('${id}','e')">${x.publicado ? 'Guardar en ' + nombreRed() : 'Publicar'}</button>
     <button class="btn" onclick="this.closest('[id^=e-]').innerHTML=''">Cancelar</button></div>`;
   document.getElementById('t-' + id).focus();
 }
 
 function borrar(btn, id) {
-  if (!btn.classList.contains('seguro')) { btn.classList.add('seguro'); btn.textContent = '¿Seguro? Tocá de nuevo'; setTimeout(() => { btn.classList.remove('seguro'); btn.textContent = '🗑 Borrar de Facebook'; }, 4000); return; }
+  if (!btn.classList.contains('seguro')) { btn.classList.add('seguro'); btn.textContent = '¿Seguro? Tocá de nuevo'; setTimeout(() => { btn.classList.remove('seguro'); btn.textContent = '🗑 Borrar de ' + nombreRed(); }, 4000); return; }
   hacer(id, 'd');
 }
 
