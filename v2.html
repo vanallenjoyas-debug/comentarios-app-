@@ -257,7 +257,7 @@ function tarjeta(x) {
       <button class="btn del" onclick="borrar(this,'${id}')">🗑 Borrar de ${nombreRed()}</button>`;
   } else {
     const prop = x.sugerida || x.respuesta;
-    cuerpo = (prop ? `<div class="resp prop">Propuesta: ${esc(prop)}</div>` : '') +
+    cuerpo = (prop ? `<div class="resp prop">${esc(prop)}</div>` : '') +
       `<div class="duda">${esc(x.duda || x.motivo || '')}</div>`;
     botones = (x.sugerida ? `<button class="btn ok" onclick="hacer('${id}','a')">✅ Publicar propuesta</button>` : '') +
       `<button class="btn" onclick="editar('${id}')">✏️ Responder yo</button>
