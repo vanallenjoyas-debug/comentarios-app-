@@ -25,8 +25,8 @@
   .estado { font-size: 13px; color: var(--text2); margin-bottom: 14px; }
   .estado b { color: var(--green); font-weight: 500; }
   .estado b.off { color: var(--red); }
-  .progreso { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; font-size: 14px; line-height: 1.5; }
-  .progreso .etapa { font-weight: 600; margin-bottom: 4px; }
+  .progreso { display: flex; align-items: center; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 14px; margin-bottom: 14px; font-size: 14px; line-height: 1.5; }
+  .progreso .etapa { font-weight: 600; }
   .progreso .etapa.listo { color: var(--green); } .progreso .etapa.amarillas { color: var(--yellow); } .progreso .etapa.todo { color: var(--accent); }
   .progreso .nums { color: var(--text2); font-size: 13px; }
   .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; scrollbar-width: none; }
@@ -149,15 +149,17 @@ const pct = x => x.revisadas ? Math.round(100 * x.corregidas / x.revisadas) + '%
 async function progreso() {
   try {
     const p = await api('/agente2/progreso'), box = document.getElementById('progreso');
+    // Una sola línea: qué revisar ahora. El detalle queda al pasar el mouse.
     const ETAPAS = {
-      todo: ['🔍 Seguí revisando todo', `Cuando corrijas menos de 1 de cada 10 (y revises al menos ${p.minimo} en la semana), alcanza con mirar las amarillas.`],
-      amarillas: ['🟡 Ya podés mirar solo las amarillas', 'Y las de técnica y privado: tocá el filtro "🟡 para mirar". Si dos semanas seguidas corregís menos de 1 de cada 20, dejás de revisar.'],
-      listo: ['✅ Ya podés dejar de revisar', 'Atendé solo lo que llega a Telegram. Si ves algo grave, volvé a revisar todo.'],
+      todo: '🔍 Revisá todas',
+      amarillas: '🟡 Revisá solo las amarillas',
+      listo: '✅ Ya no hace falta revisar',
     };
-    const [titulo, texto] = ETAPAS[p.etapa];
-    box.innerHTML = `<div class="etapa ${p.etapa}">${titulo}</div><div>${texto}</div>${p.etapa === 'amarillas' ? `<button class="btn ok" style="margin:8px 0 6px" onclick="if(tab!=='publicadas')irA('publicadas');filtrar('mirar')">🟡 Mostrame solo esas</button>` : ''}
-      <div class="nums">Esta semana corregiste ${p.esta.corregidas} de ${p.esta.revisadas} revisadas (${pct(p.esta)}) · semana anterior ${p.anterior.corregidas} de ${p.anterior.revisadas} (${pct(p.anterior)})</div>`;
-    box.style.display = 'block';
+    const detalle = `Esta semana corregiste ${p.esta.corregidas} de ${p.esta.revisadas} (${pct(p.esta)}). Menos de 1 de cada 10: solo amarillas. Dos semanas con menos de 1 de cada 20: ya no revisás.`;
+    box.title = detalle;
+    box.innerHTML = `<span class="etapa ${p.etapa}">${ETAPAS[p.etapa]}</span>` +
+      (p.etapa === 'amarillas' ? ` <button class="btn ok" style="margin-left:8px" onclick="if(tab!=='publicadas')irA('publicadas');filtrar('mirar')">Mostrámelas</button>` : '');
+    box.style.display = 'flex';
   } catch (e) {}
 }
 
