@@ -138,7 +138,7 @@ function iniciar() {
 function pintarTabs() {
   document.getElementById('tabs').innerHTML = TABS.map(t => `<button class="tab ${t.id === tab ? 'on' : ''}" onclick="irA('${t.id}')">${t.nombre}<span class="num" id="num-${t.id}"></span></button>`).join('');
   document.getElementById('chips').innerHTML = tab === 'publicadas'
-    ? ['', ...CATS].map(c => `<button class="chip ${c === cat ? 'on' : ''}" onclick="filtrar('${c}')">${c || 'todas'}</button>`).join('')
+    ? ['', 'mirar', ...CATS].map(c => `<button class="chip ${c === cat ? 'on' : ''}" onclick="filtrar('${c}')">${c === 'mirar' ? '🟡 para mirar' : c || 'todas'}</button>`).join('')
       + `<button class="chip ${verVistas ? 'on' : ''}" onclick="verVistas=!verVistas;pintarTabs();cargar()">👁 ya vistas</button>`
     : '';
 }
@@ -151,11 +151,11 @@ async function progreso() {
     const p = await api('/agente2/progreso'), box = document.getElementById('progreso');
     const ETAPAS = {
       todo: ['🔍 Seguí revisando todo', `Cuando corrijas menos de 1 de cada 10 (y revises al menos ${p.minimo} en la semana), alcanza con mirar las amarillas.`],
-      amarillas: ['🟡 Ya podés mirar solo las amarillas', 'Y las de técnica y privado. Si dos semanas seguidas corregís menos de 1 de cada 20, dejás de revisar.'],
+      amarillas: ['🟡 Ya podés mirar solo las amarillas', 'Y las de técnica y privado: tocá el filtro "🟡 para mirar". Si dos semanas seguidas corregís menos de 1 de cada 20, dejás de revisar.'],
       listo: ['✅ Ya podés dejar de revisar', 'Atendé solo lo que llega a Telegram. Si ves algo grave, volvé a revisar todo.'],
     };
     const [titulo, texto] = ETAPAS[p.etapa];
-    box.innerHTML = `<div class="etapa ${p.etapa}">${titulo}</div><div>${texto}</div>
+    box.innerHTML = `<div class="etapa ${p.etapa}">${titulo}</div><div>${texto}</div>${p.etapa === 'amarillas' ? `<button class="btn ok" style="margin:8px 0 6px" onclick="if(tab!=='publicadas')irA('publicadas');filtrar('mirar')">🟡 Mostrame solo esas</button>` : ''}
       <div class="nums">Esta semana corregiste ${p.esta.corregidas} de ${p.esta.revisadas} revisadas (${pct(p.esta)}) · semana anterior ${p.anterior.corregidas} de ${p.anterior.revisadas} (${pct(p.anterior)})</div>`;
     box.style.display = 'block';
   } catch (e) {}
