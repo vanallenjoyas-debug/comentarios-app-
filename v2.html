@@ -102,6 +102,7 @@ const TABS = [
   { id: 'dudas', nombre: 'Dudas' },
   { id: 'sin', nombre: 'No respondió' },
   { id: 'mano', nombre: 'Responder a mano' },
+  { id: 'yt', nombre: 'YouTube (prueba)' },
 ];
 const CATS = ['elogio', 'chiste', 'hate', 'privado', 'tecnica', 'video', 'otro'];
 let tab = localStorage.getItem('v2tab') || 'publicadas', cat = '', verVistas = false, page = 0, fbCursor = null, datos = {};
@@ -132,6 +133,7 @@ function salir() { localStorage.removeItem('panelKey'); document.getElementById(
 function iniciar() {
   document.getElementById('login').style.display = 'none';
   document.getElementById('app').style.display = 'block';
+  if (/[?&]yt=ok/.test(location.search)) { tab = 'yt'; localStorage.setItem('v2tab', 'yt'); history.replaceState(null, '', location.pathname); }
   pintarTabs(); cargar(); contar(); progreso();
 }
 
@@ -143,6 +145,9 @@ function pintarTabs() {
     : '';
 }
 function irA(t) { tab = t; cat = ''; verVistas = false; localStorage.setItem('v2tab', t); pintarTabs(); cargar(); }
+async function conectarYT() {
+  try { location.href = (await api('/agente2/yt/conectar')).url; } catch (e) { alert(e.message); }
+}
 function filtrar(c) { cat = c; verVistas = false; pintarTabs(); cargar(); }
 
 const pct = x => x.revisadas ? Math.round(100 * x.corregidas / x.revisadas) + '%' : '—';
@@ -187,11 +192,19 @@ async function cargar(mas) {
       if (!mas && !d.comments.length) html = '<div class="vacio">No hay comentarios sin responder 🙌</div>';
     } else {
       if (mas) page++;
+      if (tab === 'yt' && !mas) {
+        const e = await api('/agente2/yt/estado');
+        if (!e.conectado) {
+          lista.innerHTML = `<div class="vacio">Para probar YouTube, conectá tu canal una vez.<br><br><button class="btn ok" onclick="conectarYT()">Conectar YouTube</button></div>`;
+          return;
+        }
+        html = `<div class="vacio" style="padding:10px">🧪 Prueba: acá no se publica nada. Es lo que respondería en YouTube.</div>`;
+      }
       const vista = tab === 'publicadas' && verVistas ? 'vistas' : tab;
       const d = await api(`/agente2/items?vista=${vista}&page=${page}${cat ? '&categoria=' + cat : ''}`);
       d.items.forEach(x => { datos['n' + x.n] = x; html += tarjeta(x); });
       hayMas = (page + 1) * 20 < d.total;
-      if (!mas && !d.items.length) html = `<div class="vacio">${tab === 'dudas' ? 'No hay dudas pendientes 🙌' : cat === 'mirar' && !verVistas ? 'No hay amarillas para mirar 🙌' : 'Nada por acá'}</div>`;
+      if (!mas && !d.items.length) html += `<div class="vacio">${tab === 'yt' ? 'Todavía no hay respuestas de prueba. Volvé en unos minutos.' : tab === 'dudas' ? 'No hay dudas pendientes 🙌' : cat === 'mirar' && !verVistas ? 'No hay amarillas para mirar 🙌' : 'Nada por acá'}</div>`;
     }
     if (mas) lista.insertAdjacentHTML('beforeend', html); else lista.innerHTML = html;
     const marcar = tab === 'publicadas' && !verVistas && lista.querySelector('.card[data-pend]');
@@ -216,6 +229,8 @@ function cabecera(x) {
 
 function tarjeta(x) {
   const id = 'n' + x.n;
+  if (x.red === 'yt') return `<div class="card">${cabecera(x)}` +
+    (x.respuesta ? `<div class="resp prop">Respondería: ${esc(x.respuesta)}</div>` : `<div class="duda">No respondería · ${esc(x.motivo || '')}</div>`) + `</div>`;
   let cuerpo = '', botones = '';
   if (x.publicado) {
     cuerpo = `<div class="resp">${esc(x.respuesta)}</div>`;
