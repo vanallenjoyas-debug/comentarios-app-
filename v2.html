@@ -111,6 +111,8 @@ const REDES = {
 };
 let red = localStorage.getItem('v2red') || 'fb';
 const nombreRed = () => REDES[red].nombre;
+const nums = {};
+function ponerNum(id, v) { nums[id] = v; const el = document.getElementById('num-' + id); if (el) el.textContent = v; }
 const CATS = ['elogio', 'chiste', 'hate', 'privado', 'tecnica', 'video', 'otro'];
 let tab = localStorage.getItem('v2tab') || 'publicadas', cat = '', verVistas = false, page = 0, fbCursor = null, datos = {};
 
@@ -149,7 +151,7 @@ function pintarTabs() {
   document.getElementById('redes').innerHTML = Object.entries(REDES).map(([k, r]) => `<button class="red ${k === red ? 'on' : ''}" onclick="cambiarRed('${k}')">${r.nombre}</button>`).join('');
   document.getElementById('leyenda').innerHTML = ['verde', 'amarillo', 'rojo'].map((c, i) => `<span><i class="dot ${c}"></i>${REDES[red].leyenda[i]}</span>`).join('');
   document.getElementById('progreso').style.display = red === 'fb' && document.getElementById('progreso').innerHTML ? 'flex' : 'none';
-  document.getElementById('tabs').innerHTML = REDES[red].tabs.map(t => `<button class="tab ${t.id === tab ? 'on' : ''}" onclick="irA('${t.id}')">${t.nombre}<span class="num" id="num-${t.id}"></span></button>`).join('');
+  document.getElementById('tabs').innerHTML = REDES[red].tabs.map(t => `<button class="tab ${t.id === tab ? 'on' : ''}" onclick="irA('${t.id}')">${t.nombre}<span class="num" id="num-${t.id}">${nums[t.id] ?? ''}</span></button>`).join('');
   document.getElementById('chips').innerHTML = tab === 'publicadas'
     ? ['', 'mirar', ...CATS].map(c => `<button class="chip ${c === cat ? 'on' : ''}" onclick="filtrar('${c}')">${c === 'mirar' ? '🟡 para mirar' : c || 'todas'}</button>`).join('')
       + `<button class="chip ${verVistas ? 'on' : ''}" onclick="verVistas=!verVistas;pintarTabs();cargar()">👁 ya vistas</button>`
@@ -185,8 +187,8 @@ async function contar() {
     try {
       const [a, h] = await Promise.all(['yt', 'yt_hechas'].map(v => api(`/agente2/items?vista=${v}`)));
       document.getElementById('estado').innerHTML = `Agente en <b class="off">prueba</b> · no publica nada sin que lo apruebes · ${a.total} para aprobar`;
-      document.getElementById('num-yt').textContent = a.total || '';
-      document.getElementById('num-yt_hechas').textContent = h.total || '';
+      ponerNum('yt', a.total || '');
+      ponerNum('yt_hechas', h.total || '');
     } catch (e) { document.getElementById('estado').textContent = e.message; }
     return;
   }
@@ -194,9 +196,9 @@ async function contar() {
     const [p, d, s] = await Promise.all(['publicadas', 'dudas', 'sin'].map(v => api(`/agente2/items?vista=${v}`)));
     const on = p.modo === 'on';
     document.getElementById('estado').innerHTML = `Agente <b class="${on ? '' : 'off'}">${on ? 'prendido' : 'apagado'}</b> · respondió ${p.total} · ${d.total} dudas`;
-    document.getElementById('num-publicadas').textContent = p.total;
-    document.getElementById('num-dudas').textContent = d.total || '';
-    document.getElementById('num-sin').textContent = s.total || '';
+    ponerNum('publicadas', p.total);
+    ponerNum('dudas', d.total || '');
+    ponerNum('sin', s.total || '');
   } catch (e) { document.getElementById('estado').textContent = e.message; }
 }
 
